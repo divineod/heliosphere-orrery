@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heliosphere Orrery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Saira+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="3D view of the Sun, Earth and Moon"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header id="top">
+  <div class="brand"><b>Heliosphere Orrery</b><span>Sun to heliopause · N-body gravity</span></div>
+  <div class="clock">
+    <div id="clock" class="mono">----</div>
+    <div id="clockSub" class="mono dim">JD</div>
+  </div>
+  <div class="warp">
+    <button id="bRev" class="btn sq" title="Reverse time">◀</button>
+    <button id="bSlow" class="btn sq" title="Slower">−</button>
+    <button id="bPlay" class="btn" title="Pause or resume">Pause</button>
+    <button id="bFast" class="btn sq" title="Faster">+</button>
+    <span id="warpLbl" class="mono chip">1 h/s</span>
+    <button id="bNow" class="btn">Now</button>
+    <label class="jump"><span class="dim">UTC</span><input id="dateIn" type="datetime-local"><button id="bGo" class="btn">Go</button></label>
+  </div>
+</header>
+
+<aside id="panel">
+  <nav id="tabs" role="tablist">
+    <button class="tab on" data-tab="guide">Guide</button>
+    <button class="tab" data-tab="view">View</button>
+    <button class="tab" data-tab="earth">Earth</button>
+    <button class="tab" data-tab="data">Data</button>
+    <button class="tab" data-tab="eq">Math</button>
+    <button class="tab" data-tab="mission">Mission</button>
+    <button id="collapse" class="tab sq" title="Hide or show panel">▾</button>
+  </nav>
+  <div id="body">
+    <section id="t-guide" class="pane on">
+      <p class="lead">Pick a demonstration. Each one sets the clock, camera and overlays for you; everything stays live, so drag to orbit and scroll to zoom.</p>
+      <div id="lessons"></div>
+    </section>
+
+    <section id="t-view" class="pane">
+      <h3>Look at</h3>
+      <div class="row" id="focusRow">
+        <button class="btn" data-focus="sun">Sun</button><button class="btn" data-focus="earth">Earth</button><button class="btn" data-focus="moon">Moon</button><button class="btn" data-focus="ship">Ship</button>
+        <button class="btn" id="bTop">Top-down</button><button class="btn" id="bSys">Whole system</button>
+      </div>
+      <select id="goto" aria-label="Go to a planet" style="margin-top:8px"><option value="">Go to a planet…</option></select>
+      <h3>Camera frame</h3>
+      <div class="seg" id="frameSeg"><button data-v="inertial" class="on">Fixed to stars</button><button data-v="rotating">Turning with the Moon</button><button data-v="earth">Turning with the ground</button></div>
+      <h3>Moon's spin</h3>
+      <div class="seg" id="spinSeg"><button data-v="lock" class="on">Locked (real)</button><button data-v="none">No spin</button><button data-v="double">2× spin</button></div>
+      <h3>Body size <span id="scaleLbl" class="mono dim">×10</span></h3>
+      <input id="scale" type="range" min="1" max="30" step="1" value="10" aria-label="Enlarge Earth and Moon">
+      <p class="note">Distances are always true. At ×1 the bodies are true size too, which is why they look so small.</p>
+      <h3>Overlays</h3>
+      <div class="checks">
+        <label><input type="checkbox" id="oOrbits" checked> Orbits</label>
+        <label><input type="checkbox" id="oCones"> Shadow cones</label>
+        <label><input type="checkbox" id="oTint"> Near / far side tint</label>
+        <label><input type="checkbox" id="oPin" checked> Near-side pin</label>
+        <label><input type="checkbox" id="oMarks" checked> Spin markers</label>
+        <label><input type="checkbox" id="oRulers" checked> Distance ruler</label>
+        <label><input type="checkbox" id="oAxes"> Spin axes</label>
+        <label><input type="checkbox" id="oLabels" checked> Labels</label>
+      </div>
+      <h3>Solar system</h3>
+      <div class="checks">
+        <label><input type="checkbox" id="oMoons" checked> Moons of planets</label>
+        <label><input type="checkbox" id="oBelt" checked> Asteroid belt</label>
+        <label><input type="checkbox" id="oTroj" checked> Jupiter Trojans</label>
+        <label><input type="checkbox" id="oOuter" checked> Kuiper belt</label>
+        <label><input type="checkbox" id="oComets" checked> Comets</label>
+        <label><input type="checkbox" id="oHelio" checked> Heliosphere, probes</label>
+      </div>
+      <h3>In Earth orbit</h3>
+      <div class="checks">
+        <label><input type="checkbox" id="oS0" checked> Starlink</label>
+        <label><input type="checkbox" id="oS1" checked> Other satellites</label>
+        <label><input type="checkbox" id="oS2" checked> Rocket stages</label>
+        <label><input type="checkbox" id="oS3" checked> Debris</label>
+      </div>
+      <p class="note">Satellites appear when Earth is at true size (body size ×1) and you are zoomed in on it.</p>
+    </section>
+
+    <section id="t-earth" class="pane">
+      <p class="lead">Click anywhere on the globe for details and a link to street-level maps. Ask “go to Nairobi” to fly there.</p>
+      <button class="btn wide primary" id="bSurface">Fly over Earth</button>
+      <h3>Imagery</h3>
+      <div class="seg" id="imgSeg"><button data-v="sat" class="on">Satellite photo</button><button data-v="terr">Terrain map</button></div>
+      <div class="checks" style="margin-top:10px">
+        <label><input type="checkbox" id="eClouds" checked> Clouds</label>
+        <label><input type="checkbox" id="eLights" checked> City lights</label>
+        <label><input type="checkbox" id="eRelief" checked> Terrain shading</label>
+      </div>
+      <h3>Map layers</h3>
+      <div class="checks">
+        <label><input type="checkbox" id="eBorders" checked> Country borders</label>
+        <label><input type="checkbox" id="eStates"> State lines</label>
+        <label><input type="checkbox" id="eNames" checked> Place names</label>
+        <label><input type="checkbox" id="eGrat"> Lat / long grid</label>
+        <label><input type="checkbox" id="eRivers"> Rivers and lakes</label>
+        <label><input type="checkbox" id="eAir"> Airports</label>
+        <label><input type="checkbox" id="eVolc"> Volcanoes</label>
+        <label><input type="checkbox" id="eQuake"> Earthquakes</label>
+        <label><input type="checkbox" id="ePlates"> Plate boundaries</label>
+        <label><input type="checkbox" id="ePeaks"> Summits</label>
+      </div>
+      <p class="note">Layers appear once Earth fills a good part of the screen. Earthquakes are magnitude 5.5 and above, 1965 to 2016. Click an airport to draw its direct routes.</p>
+      <h3>Fresh satellite positions</h3>
+      <p class="note">This page cannot go online by itself. To bring the satellites up to today, download the “active” list in TLE format from celestrak.org and choose the file here.</p>
+      <input type="file" id="tleFile" accept=".txt,.tle,text/plain" aria-label="Satellite tracking file in TLE format">
+      <h3>How much is packed in</h3>
+      <table class="kv" id="kvPack"></table>
+    </section>
+
+    <section id="t-data" class="pane">
+      <h3>Moon, relative to Earth</h3>
+      <table class="kv" id="kvMoon"></table>
+      <h3 id="hPlanet">Earth, relative to the Sun</h3>
+      <table class="kv" id="kvEarth"></table>
+      <h3>Coming up</h3>
+      <div id="events" class="events"></div>
+      <button class="btn wide" id="bEvents">Find next events</button>
+      <h3>Simulation</h3>
+      <table class="kv" id="kvSim"></table>
+      <h3>What is in the model</h3>
+      <table class="kv" id="kvCat"></table>
+      <p class="note">Planet and Moon start states: JPL DE421. Moons: mean orbital elements from the Celestia catalogue. Small bodies: JPL Small-Body Database, via the KStars data files. Satellites: public tracking data (CelesTrak / Space-Track), via the KeepTrack catalogue. Earth imagery: NASA Blue Marble and Black Marble; terrain map, borders, cities, rivers: Natural Earth. Moon and planet maps: Celestia project, from NASA and USGS data. Airports and routes: OpenFlights (ODbL). Earthquakes: USGS; volcanoes: NOAA; plate boundaries: Bird 2003.</p>
+    </section>
+
+    <section id="t-eq" class="pane"><div id="eqs"></div></section>
+
+    <section id="t-mission" class="pane">
+      <p class="lead">Plot a course from a launch site to the Moon. The planner solves the launch time and burn point in the full three-body gravity field, then you can fly it.</p>
+      <h3>Launch site</h3>
+      <select id="site"></select>
+      <div class="row two"><label>Lat °<input id="lat" type="number" step="0.01" min="-80" max="80"></label><label>Lon °E<input id="lon" type="number" step="0.01" min="-180" max="180"></label></div>
+      <h3>Arrival</h3>
+      <div class="seg" id="capSeg"><button data-v="1" class="on">Enter lunar orbit</button><button data-v="0">Fly past</button></div>
+      <div class="row two"><label>Closest pass, km<input id="peri" type="number" value="110" min="20" max="5000" step="10"></label><label>Extra speed, m/s<input id="extra" type="number" value="12" min="5" max="80" step="1"></label></div>
+      <button class="btn wide primary" id="bPlan">Plot course</button>
+      <div id="planOut"></div>
+      <div class="row"><button class="btn primary" id="bFly" hidden>Fly it</button><button class="btn" id="bClear" hidden>Clear</button></div>
+      <table class="kv" id="kvShip"></table>
+    </section>
+  </div>
+</aside>
+
+<div id="inset">
+  <div class="insetHead"><span id="insetTitle">Moon from above</span><button id="bInset" class="btn sq" title="Swap viewpoint">⇄</button></div>
+  <div id="insetView"></div>
+  <div id="insetCap" class="mono"></div>
+</div>
+
+<div id="chips" class="mono"></div>
+<div id="tip" class="mono"></div>
+<div id="place" hidden><button id="placeX" class="btn sq" title="Close">×</button><div id="placeBody"></div></div>
+
+<footer id="cmd">
+  <div id="log" class="mono" aria-live="polite"></div>
+  <form id="askForm"><span class="prompt mono">›</span><input id="ask" autocomplete="off" placeholder="Ask: how far is jupiter · find ISS · where is Voyager 1 · next lunar eclipse · plot course from Kourou" aria-label="Ask the simulator"><button class="btn" type="submit">Ask</button></form>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="earth/geo.js"></script>
+<script>
+/*DATA*/
+/*CATALOG*/
+/*CORE*/
+/*APP*/
+</script>
+</body>
+</html>
