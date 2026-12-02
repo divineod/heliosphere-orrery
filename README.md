@@ -80,3 +80,7 @@ Each dataset keeps its own license. Check them before redistributing the data or
 - Satellite positions come from a March 2026 snapshot. The Earth tab can load a fresh TLE file from celestrak.org.
 - Moons of other planets follow fixed average orbits; small bodies follow Kepler orbits around the Sun.
 - Imagery is about 4–7 km per pixel. The probe positions and the heliosphere's shape are approximations.
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE). The third-party data and imagery listed under "Data sources and credits" are not covered by it and keep their own licenses.
